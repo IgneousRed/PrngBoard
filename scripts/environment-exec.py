@@ -14,8 +14,8 @@ NIX_STORE = Path('/nix/store')
 
 
 def main():
-    if len(sys.argv) < 5:
-        raise ValueError('usage: environment-exec.py PROJECT_ROOT ENVIRONMENT NIX COMMAND [ARG ...]')
+    if len(sys.argv) < 4:
+        raise ValueError('usage: environment-exec.py PROJECT_ROOT ENVIRONMENT NIX [COMMAND [ARG ...]]')
     root, environment = (Path(value).resolve(strict=True) for value in sys.argv[1:3])
     nix_directory = Path(sys.argv[3]).resolve(strict=True).parent
     manifest = json.loads((environment / 'share/project-environment.json').read_text())
@@ -53,7 +53,9 @@ def main():
         runner = root / 'scripts/python-dev.py'
         if runner.is_symlink() or not runner.is_file() or not runner.resolve(strict=True).is_relative_to(root):
             raise ValueError('Python development runner must be a regular file inside the project')
-        command = [str(environment / 'bin/python3'), '-I', str(runner), *command]
+        command = [str(environment / 'bin/python3'), '-I', str(runner), *(command or ['--enter'])]
+    elif not command:
+        command = [exported.get('SHELL') or '/bin/sh']
     os.chdir(root)
     # POSIX background startup ignores SIGINT/SIGQUIT; restore normal command
     # handling so the launcher's forwarding reaches the final process.

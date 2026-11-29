@@ -181,7 +181,8 @@ Also speed tests are currently needed.
 ## Development setup
 
 [Nix](https://nix.dev/install-nix.html) is required. The tracked flake and lock select
-the toolchain; no sibling checkout or populated cache is required.
+the toolchain; no sibling checkout or populated cache is required. Run
+`./scripts/dev` to enter the locked shell, or pass a command as shown below.
 
 ```sh
 ./scripts/dev odin version

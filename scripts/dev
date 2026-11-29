@@ -7,10 +7,9 @@ fail() {
     exit 2
 }
 
-[ "$#" -gt 0 ] || fail 'usage: scripts/dev [--profile NAME] COMMAND [ARG ...] | --eval ATTRIBUTE [NIX_EVAL_ARG ...]'
 profile=dev
-if [ "$1" = --profile ]; then
-    [ "$#" -ge 3 ] || fail '--profile needs a profile name and command'
+if [ "${1:-}" = --profile ]; then
+    [ "$#" -ge 2 ] || fail '--profile needs a profile name'
     profile=$2
     case "$profile" in
         ''|*[!a-z0-9-]*|-*|*-) fail 'invalid environment profile name' ;;
@@ -18,7 +17,7 @@ if [ "$1" = --profile ]; then
     shift 2
 fi
 evaluation=
-if [ "$1" = --eval ]; then
+if [ "${1:-}" = --eval ]; then
     shift
     [ "$#" -gt 0 ] && [ -n "$1" ] || fail '--eval requires an attribute'
     evaluation=$1
@@ -37,7 +36,36 @@ case "$nix" in
 esac
 work="$project/.work/nix"
 mkdir -p "$work"
+# Recover abandoned staging trees from killed runs without touching active runs.
+for stale in "$work"/stage.*; do
+    [ -d "$stale" ] || continue
+    [ -f "$stale/pid" ] || continue
+    IFS= read -r stale_pid < "$stale/pid" 2>/dev/null || continue
+    case "$stale_pid" in
+        ''|*[!0-9]*) continue ;;
+    esac
+    if kill -0 "$stale_pid" 2>/dev/null; then
+        continue
+    fi
+    if [ -f "$stale/command-handoff" ]; then
+        # A killed launcher may leave its command running with this private root.
+        # Missing/incomplete handoff metadata is uncertain, not proof of exit.
+        [ -f "$stale/command-pid" ] || continue
+        IFS= read -r command_pid < "$stale/command-pid" 2>/dev/null || continue
+        case "$command_pid" in
+            ''|*[!0-9]*) continue ;;
+        esac
+        if kill -0 "$command_pid" 2>/dev/null; then
+            continue
+        fi
+    elif [ -e "$stale/environment" ] || [ -L "$stale/environment" ]; then
+        # Older realized stages have no command-lifetime record; retain them.
+        continue
+    fi
+    rm -rf "$stale"
+done
 staging=$(mktemp -d "$work/stage.XXXXXX")
+printf '%s\n' "$$" > "$staging/pid"
 source="$staging/source"
 mkdir "$source"
 child=
@@ -65,7 +93,7 @@ trap 'forward_signal TERM 143' TERM
 stage() {
     relative=$1
     case "/$relative/" in
-        *//*|*/../*|*/./*|*/.git/*|*/.private/*|*/.local/*|*/.work/*|*/.vendor/*|*/AGENTS.md/*|*/.tmp/*|*/.venv/*|*/node_modules/*|*/results/*)
+        *//*|*/../*|*/./*|*/.git/*|*/.work/*|*/.private/*|*/.local/*|*/.vendor/*|*/.tmp/*|*/.venv/*|*/node_modules/*|*/results/*|*/AGENTS.md/*)
             fail "invalid source input: $relative" ;;
     esac
     # find sees the listed entry and descendants, not symlinked ancestors.
@@ -80,9 +108,9 @@ stage() {
         esac
     done
     [ -e "$project/$relative" ] || fail "missing source input: $relative"
-    # Escaping symlinks and generated trees must never enter the flake snapshot.
-    invalid=$(find "$project/$relative" \( -type l -o -name .git -o -name .private -o -name .local -o -name .work -o -name .vendor -o -name AGENTS.md -o -name .tmp -o -name .venv -o -name node_modules -o -name results \) -print)
-    [ -z "$invalid" ] || fail "source input contains symlinks or generated data: $relative"
+    # Escaping symlinks, private instructions and generated trees stay out of the flake snapshot.
+    invalid=$(find "$project/$relative" \( -type l -o -name .git -o -name .work -o -name .private -o -name .local -o -name .vendor -o -name .tmp -o -name .venv -o -name node_modules -o -name results -o -name AGENTS.md \) -print)
+    [ -z "$invalid" ] || fail "source input contains symlinks, private instructions or generated data: $relative"
     case "$relative" in
         */*) mkdir -p "$source/${relative%/*}" ;;
     esac
@@ -142,9 +170,11 @@ rm -rf "$source"
 # A lightweight parent holds this invocation's root until its child has exited.
 # Preserve stdin explicitly: POSIX asynchronous commands otherwise read /dev/null.
 exec 3<&0
+: > "$staging/command-handoff"
 "$environment/bin/python3" -I "$project/scripts/environment-exec.py" \
     "$project" "$environment" "$nix" "$@" <&3 3<&- &
 child=$!
+printf '%s\n' "$child" > "$staging/command-pid"
 exec 3<&-
 set +e
 wait "$child"

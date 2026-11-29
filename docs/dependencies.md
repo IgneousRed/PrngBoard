@@ -1,17 +1,19 @@
 # Dependency provenance and compatibility
 
-Nix and the checked-in lock are the setup contract. The native recipes under
-[`nix/llvm23/`](../nix/llvm23/README.md) are copied as an exact portable unit from
-the public owner revision
+Nix and the checked-in lock are the setup contract. The native recipes are fetched
+through the non-flake `toolchainSource` input from the public owner revision
 [`6cca8868fa34b8ddd291e358ae640571a60c80e4`](https://github.com/IgneousRed/odin-lint/commit/6cca8868fa34b8ddd291e358ae640571a60c80e4).
 This is recipe provenance, not a linter dependency. No sibling checkout or private
-file participates in evaluation or setup.
+file participates in evaluation or setup. The source is read from Nix's immutable
+input cache; the recipes are no longer duplicated under this project's `nix/`.
+See the owner's [native recipe documentation][native-recipes].
 
 1. Public owner source NAR: `sha256-dkWpSLZFDXKOEcpzyBLoM8RLJNNkzILF0tPwJRvVzEA=`.
 2. The 26-file unit has 25 checksum rows; its `SHA256SUMS` file has SHA-256
    `7260a96cca3c441caeb4e2777115f89c75079140931db51ba5d7c41abc8878cb`.
 3. The existing nixpkgs revision remains
-   `619c39f6eac5d1ed6b8f073a9414baf7034b2356`, with the unchanged checked-in lock.
+   `619c39f6eac5d1ed6b8f073a9414baf7034b2356`. The lock adds only the exact
+   `toolchainSource` revision/NAR above; no package version or provider is upgraded.
    Source URLs, exact releases, hashes, compatibility patches and upstream licence
    notices are retained in the unit. Fetched source/store paths remain Nix-owned;
    this project needs no persistent source view.
@@ -50,3 +52,5 @@ unchanged. The inactive public selector now uses compile-time procedure-signatur
 assertions, keeping every selector available without a default campaign or a
 compiler-flag exception. Historical measurement tables and private experiment
 records are not rewritten as fresh validation.
+
+[native-recipes]: https://github.com/IgneousRed/odin-lint/blob/6cca8868fa34b8ddd291e358ae640571a60c80e4/nix/llvm23/README.md

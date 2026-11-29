@@ -4,6 +4,7 @@ import importlib.util
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -89,6 +90,33 @@ class InstructionBoundaryTests(unittest.TestCase):
                 self.assertEqual(self.git(self.public, 'check-ignore', '--', path), path)
                 self.assertEqual(self.git(self.public, 'check-attr', 'export-ignore', '--', path),
                                  path + ': export-ignore: set')
+
+    def test_cli_accepts_a_public_linked_worktree(self):
+        self.stage(self.public, 'scripts/check-publication.py',
+                   (SCRIPTS / 'check-publication.py').read_text())
+        self.stage(self.public, 'scripts/publication-deny.sha256', '')
+        self.commit(self.public)
+        linked = self.directory / 'linked public checkout'
+        self.git(self.public, 'worktree', 'add', '--quiet', '--detach', str(linked), 'HEAD')
+        result = subprocess.run([sys.executable, '-B', str(linked / 'scripts/check-publication.py')],
+                                text=True, capture_output=True, timeout=10)
+        self.assertTrue((linked / '.git').is_file())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Publication boundary passed', result.stdout)
+
+    def test_cli_still_rejects_a_linked_private_companion(self):
+        self.stage(self.public, 'scripts/check-publication.py',
+                   (SCRIPTS / 'check-publication.py').read_text())
+        self.stage(self.private, 'README.md', 'synthetic private records\n')
+        self.commit(self.private)
+        origin = self.directory / 'private origin'
+        self.private.rename(origin)
+        self.git(origin, 'worktree', 'add', '--quiet', '--detach', str(self.private), 'HEAD')
+        result = subprocess.run([sys.executable, '-B', str(self.public / 'scripts/check-publication.py'),
+                                 '--private'], text=True, capture_output=True, timeout=10)
+        self.assertTrue((self.private / '.git').is_file())
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn('expected independent Git repository', result.stderr)
 
 
 if __name__ == '__main__':

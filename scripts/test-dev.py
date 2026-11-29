@@ -152,6 +152,60 @@ ln -sfn "$5" "$2"
         self.assertFalse((work / 'environment').exists())
         self.assertNotEqual(self.launch('--profile', '../escape', 'python3').returncode, 0)
 
+    def test_no_command_enters_selected_shell_with_markers_and_stdin(self):
+        shell = self.environment / 'bin/locked-shell'
+        shell.write_text('#!/bin/sh\nset -eu\nIFS= read -r line\n'
+                         'printf "%s\\n" "$PROJECT_ROOT" "$PROJECT_NIX_ENVIRONMENT" "$LOCKED_TOOL" "$line"\n')
+        shell.chmod(0o755)
+        self.manifest['variables']['SHELL'] = str(shell)
+        self.write_manifest()
+        for arguments in ((), ('--profile', 'analysis')):
+            with self.subTest(arguments=arguments):
+                result = subprocess.run([str(self.project / 'scripts/dev'), *arguments],
+                    cwd=self.directory, env=self.exported, input='kept stdin\n',
+                    text=True, capture_output=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.splitlines(),
+                    [str(self.project), str(self.environment), '/nix/store/locked tool', 'kept stdin'])
+
+
+    def test_stale_recovery_retains_orphan_root_until_command_exit(self):
+        work = self.project / '.work/nix'
+        work.mkdir(parents=True)
+        def stage(name, parent_pid, realized=False, handoff=False, command_pid=None):
+            path = work / ('stage.' + name)
+            path.mkdir()
+            (path / 'pid').write_text(str(parent_pid) + '\n')
+            if realized:
+                (path / 'environment').symlink_to(self.environment)
+            if handoff:
+                (path / 'command-handoff').touch()
+            if command_pid is not None:
+                (path / 'command-pid').write_text(str(command_pid) + '\n')
+            return path
+        dead = 2147483647  # Outside this host's PID range; no real process is inspected.
+        bootstrap = stage('abandoned-bootstrap', dead)
+        active = stage('active-parent', os.getpid(), realized=True)
+        legacy = stage('uncertain-legacy', dead, realized=True)
+        pending = stage('uncertain-handoff', dead, realized=True, handoff=True)
+        with subprocess.Popen([sys.executable, '-I', '-c', 'import sys; sys.stdin.read()'],
+                              stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL) as child:
+            orphan = stage('orphan-command', dead, realized=True, handoff=True, command_pid=child.pid)
+            result = self.launch('python3', '-I', '-c', 'pass')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse(bootstrap.exists())
+            for retained in (active, orphan, legacy, pending):
+                self.assertTrue(retained.is_dir(), retained)
+                self.assertEqual((retained / 'environment').resolve(), self.environment)
+            child.communicate(timeout=10)
+        result = self.launch('python3', '-I', '-c', 'pass')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(orphan.exists())
+        for retained in (active, legacy, pending):
+            self.assertTrue(retained.is_dir(), retained)
+
+
     def test_archive_spaces_filtered_inputs_environment_and_arguments(self):
         result = self.launch('python3', '-I', '-c',
             'import json,os,sys; print(json.dumps({"cwd":os.getcwd(), "root":os.environ["PROJECT_ROOT"], '
@@ -467,11 +521,13 @@ class PythonDispatchTests(unittest.TestCase):
         spec.loader.exec_module(self.executor)
         self.executor.NIX_STORE = self.store
 
-    def invoke(self, variables, ambient=None):
+    def invoke(self, variables, ambient=None, command=None):
         (self.environment / 'share/project-environment.json').write_text(
             json.dumps({'schema': 1, 'variables': variables, 'unset': []}))
+        if command is None:
+            command = ['command with spaces', '--literal', '$(no shell)', '']
         arguments = ['environment-exec.py', str(self.root), str(self.environment), str(self.nix),
-                     'command with spaces', '--literal', '$(no shell)', '']
+                     *command]
         with patch.object(sys, 'argv', arguments), patch.dict(os.environ, ambient or {}), \
              patch.object(self.executor.os, 'execvpe') as execute, \
              patch.object(self.executor.os, 'chdir'), patch.object(self.executor.signal, 'signal'):
@@ -487,6 +543,15 @@ class PythonDispatchTests(unittest.TestCase):
         self.assertEqual(call.args[2]['PROJECT_PYTHON_DEVELOPMENT_CONFIG'], str(self.config))
         self.assertEqual(call.args[2]['PROJECT_ROOT'], str(self.root))
         self.assertEqual(call.args[2]['PROJECT_NIX_ENVIRONMENT'], str(self.environment))
+
+    def test_no_command_selects_declared_python_entry_or_shell(self):
+        call = self.invoke({'PROJECT_PYTHON_DEVELOPMENT_CONFIG': str(self.config)}, command=[])
+        expected = [str(self.environment / 'bin/python3'), '-I', str(self.runner), '--enter']
+        self.assertEqual(call.args[:2], (expected[0], expected))
+        for shell, expected in (('/locked/shell', '/locked/shell'), ('', '/bin/sh')):
+            with self.subTest(shell=shell):
+                call = self.invoke({}, {'SHELL': shell}, command=[])
+                self.assertEqual(call.args[:2], (expected, [expected]))
 
     def test_ambient_config_never_enables_dispatch(self):
         call = self.invoke({}, {'PROJECT_PYTHON_DEVELOPMENT_CONFIG': str(self.config)})

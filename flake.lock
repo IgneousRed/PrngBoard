@@ -18,7 +18,25 @@
     },
     "root": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "toolchainSource": "toolchainSource"
+      }
+    },
+    "toolchainSource": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795786819,
+        "narHash": "sha256-dkWpSLZFDXKOEcpzyBLoM8RLJNNkzILF0tPwJRvVzEA=",
+        "owner": "IgneousRed",
+        "repo": "odin-lint",
+        "rev": "6cca8868fa34b8ddd291e358ae640571a60c80e4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "IgneousRed",
+        "repo": "odin-lint",
+        "rev": "6cca8868fa34b8ddd291e358ae640571a60c80e4",
+        "type": "github"
       }
     }
   },

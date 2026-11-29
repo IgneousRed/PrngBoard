@@ -119,8 +119,10 @@ if __name__ == '__main__':
     args = parser.parse_args()
     project = Path(__file__).resolve().parent.parent
     root = project / '.private' if args.private else project
-    if not (root / '.git').is_dir():
-        parser.error(f'expected independent Git repository: {root}')
+    git_marker = root / '.git'
+    if not (git_marker.is_dir() or (not args.private and git_marker.is_file())):
+        kind = 'independent Git repository' if args.private else 'Git checkout'
+        parser.error(f'expected {kind}: {root}')
     if args.push:
         check_push(root, args.private, args.push, sys.stdin)
     elif args.history:
