@@ -1,26 +1,23 @@
 {
   description = "Locked development dependencies for prng-board";
-  inputs.toolchainSource = {
-    url = "github:IgneousRed/odin-lint/6cca8868fa34b8ddd291e358ae640571a60c80e4";
-    flake = false;
-  };
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356";
-  outputs = { nixpkgs, toolchainSource, ... }:
+  inputs.nix-deps.url = "github:IgneousRed/nix-deps/9c5fa45ce0e713b14e0b8bcde6bec9c666f67478";
+  inputs.nixpkgs.follows = "nix-deps/nixpkgs";
+  outputs = { nixpkgs, nix-deps, ... }:
     let
       systems = [ "aarch64-darwin" "aarch64-linux" "x86_64-linux" ];
       eachSystem = nixpkgs.lib.genAttrs systems;
       forSystem = system:
         let
-          pkgs = import nixpkgs { inherit system; };
-          dependencies = import (toolchainSource + "/nix/llvm23/native-dependencies.nix") { inherit pkgs; };
-          toolchain = if system == "aarch64-darwin" then
-            import (toolchainSource + "/nix/llvm23/llvm23-toolchain.nix") { inherit pkgs; }
-          else import ./nix/toolchain.nix { pkgs = pkgs // {
-            raylib = pkgs.raylib.override { inherit (dependencies) glfw cmake; };
-          }; };
-          python = toolchain.python or (pkgs.python315.override {
-            inherit (dependencies) zstd zlib expat sqlite readline;
-          });
+          # ARM Linux retains the same followed catalog and portable LLVM 22
+          # recipe until the shared lib exposes this existing consumer target.
+          pkgs = if system == "aarch64-linux" then import nixpkgs { inherit system; }
+            else nix-deps.lib.pkgs.${system};
+          toolchain = if system == "aarch64-linux" then
+            (import (nix-deps + "/nix/toolchain.nix") { inherit pkgs; }) // {
+              python = pkgs.python315;
+            }
+            else nix-deps.lib.toolchain.${system};
+          python = toolchain.python;
           environmentMetadata = pkgs.writeText "project-environment.json" (builtins.toJSON {
             schema = 1;
             variables = {
@@ -32,6 +29,8 @@
           updateMetadata = {
             schema = 1;
             dependencies = [
+              { name = "nix-deps"; current = nix-deps.rev; kind = "github-release";
+                repository = "IgneousRed/nix-deps"; }
               { name = "nixpkgs"; current = nixpkgs.rev; kind = "github-revision";
                 repository = "NixOS/nixpkgs"; ref = "nixpkgs-unstable"; }
               { name = "Odin"; current = toolchain.odin.version; kind = "github-release";

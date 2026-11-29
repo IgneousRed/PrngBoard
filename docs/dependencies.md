@@ -1,22 +1,24 @@
 # Dependency provenance and compatibility
 
-Nix and the checked-in lock are the setup contract. The native recipes are fetched
-through the non-flake `toolchainSource` input from the public owner revision
-[`6cca8868fa34b8ddd291e358ae640571a60c80e4`](https://github.com/IgneousRed/odin-lint/commit/6cca8868fa34b8ddd291e358ae640571a60c80e4).
-This is recipe provenance, not a linter dependency. No sibling checkout or private
-file participates in evaluation or setup. The source is read from Nix's immutable
-input cache; the recipes are no longer duplicated under this project's `nix/`.
-See the owner's [native recipe documentation][native-recipes].
+Nix and the checked-in lock are the setup contract. The public shared owner is
+[`nix-deps` v0.1.1](https://github.com/IgneousRed/nix-deps/tree/9c5fa45ce0e713b14e0b8bcde6bec9c666f67478),
+exact revision `9c5fa45ce0e713b14e0b8bcde6bec9c666f67478` and source NAR
+`sha256-QCNTGTawRlW1PgkfD/JXIHnm2dymAmchoT0F2iaKtew=`. The root `nixpkgs`
+input follows `nix-deps/nixpkgs`, revision
+`9de57ddbd4f8f6001f08020a2db0187e2e499888`, NAR
+`sha256-8omOVUM/+vAkYC4l6/ahB3tEN8S4+nAvGnVrnP8Dw+Q=`. No independent catalog,
+sibling checkout or private file participates in evaluation or setup.
 
-1. Public owner source NAR: `sha256-dkWpSLZFDXKOEcpzyBLoM8RLJNNkzILF0tPwJRvVzEA=`.
-2. The 26-file unit has 25 checksum rows; its `SHA256SUMS` file has SHA-256
-   `7260a96cca3c441caeb4e2777115f89c75079140931db51ba5d7c41abc8878cb`.
-3. The existing nixpkgs revision remains
-   `619c39f6eac5d1ed6b8f073a9414baf7034b2356`. The lock adds only the exact
-   `toolchainSource` revision/NAR above; no package version or provider is upgraded.
-   Source URLs, exact releases, hashes, compatibility patches and upstream licence
-   notices are retained in the unit. Fetched source/store paths remain Nix-owned;
-   this project needs no persistent source view.
+Apple Silicon Darwin and x86_64 Linux select the owner's `lib.pkgs` and
+`lib.toolchain` directly. ARM Linux remains supported through the same followed
+catalog and the owner's pinned portable `nix/toolchain.nix` LLVM 22 recipe;
+its Python is the followed catalog's Python 3.15.2. This preserves the existing
+platform until the owner's `lib` exports it. No local recipe copy or alternate
+compiler/catalog is introduced. Native Linux runtime verification remains TODO.
+See the owner's [native recipes][native-recipes] and
+[dependency review and compatibility holds][shared-dependencies]. The former
+`odin-lint` source input supplied native recipes only and is removed; no linter
+package, runner or lint gate is introduced.
 
 ## Selected roles
 
@@ -30,19 +32,22 @@ See the owner's [native recipe documentation][native-recipes].
 | Statistical setup tool | PractRand 0.96, RNG_test only, retaining the ARM chrono/x86-intrinsic compatibility patch. Historical comparison results remain historical. |
 | Updated selected libraries | Zstd 1.6.0, Zlib 1.4, Expat 2.11.0, SQLite 3.54.1 and Readline 8.3p6, using the common recipes rather than project-specific overrides. |
 | Preserved provider exceptions | OpenSSL 3.5.9 LTS, full-feature Cctools 1010.6 command contract and independent build/bootstrap compiler roles. Features/references are not stripped to force version convergence. |
-| Linux | Existing Odin-compatible LLVM 22.1.8 role on aarch64/x86_64. Python libraries and Raylib's GLFW/CMake inputs use the same common released-source scope without replacing the Linux compiler/provider. Native Linux execution remains TODO, not certified by Darwin tests. |
+| Linux | Existing Odin-compatible LLVM 22.1.8 role on aarch64/x86_64, with the followed catalog's Python and Raylib/library recipes. Native Linux execution remains TODO, not certified by Darwin tests. |
 
 The unit also exposes optional Git/Perl, Rust/Cargo and Node recipes. They stay
 lazy and are not added to this project's runtime environment. No linter, fuzzer,
 direct-tools or UI/web dependency is introduced. Build-time tools and libraries
-are distinct from runtime selections; the three-entry read-only checker reports
+are distinct from runtime selections; the four-entry read-only checker reports
 its declared core sources, not a claim that every transitive provider is newest.
 
-Exact derivation/output and recursive closure identities were compared before
-realization. The common Odin, native LLVM, Clang/LLD and Python outputs were reused;
-only PractRand and small environment/metadata views needed local builds. Existing
-roots and recovery data were preserved. This describes the selected project
-environment, not cleanup or replacement of installed machine tools.
+The catalog refresh changes store identities even where versions stay the same.
+The selected Darwin Odin, native LLVM and Python outputs match the shared owner's
+already-realized outputs; they are not the previous catalog's store objects.
+PractRand and small environment/metadata leaves can require consumer builds.
+Compare actual derivations and recursive runtime closures before realization;
+total closure sizes are not incremental disk costs. Existing working roots and
+recovery data are not cleanup targets of this dependency migration. No optional
+Git/Node/Rust/linter/fuzzer component is added to the selected runtime.
 
 ## Source compatibility
 
@@ -53,13 +58,14 @@ assertions, keeping every selector available without a default campaign or a
 compiler-flag exception. Historical measurement tables and private experiment
 records are not rewritten as fresh validation.
 
-[native-recipes]: https://github.com/IgneousRed/odin-lint/blob/6cca8868fa34b8ddd291e358ae640571a60c80e4/nix/llvm23/README.md
+[native-recipes]: https://github.com/IgneousRed/nix-deps/blob/9c5fa45ce0e713b14e0b8bcde6bec9c666f67478/nix/llvm23/README.md
+[shared-dependencies]: https://github.com/IgneousRed/nix-deps/blob/9c5fa45ce0e713b14e0b8bcde6bec9c666f67478/docs/dependencies.md
 
 ## Launcher maintenance
 
 `scripts/dev` and `scripts/environment-exec.py` are vendored from
-`nix-project-dev` 0.1.0. The reviewed source revision and executable SHA-256 hashes
-are recorded in [`nix-project-dev.lock.json`](../nix-project-dev.lock.json).
+the `nix-project-dev` launcher in `nix-deps` v0.1.1. The reviewed source revision
+and executable SHA-256 hashes are recorded in [`nix-project-dev.lock.json`](../nix-project-dev.lock.json).
 The offline `scripts/test-dev.py` check detects byte or mode drift against that
 lock without the owner checkout. Activation reads neither the lock nor an
 external launcher installation; Git-free public exports include the lock for
