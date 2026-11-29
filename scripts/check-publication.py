@@ -8,7 +8,7 @@ import sys
 PUBLIC_ROOTS = {
     '.gitattributes', '.githooks', '.gitignore', 'README.md',
     'LanguageDefaultPrng.txt', 'FSR', 'MWC', 'MWCP', 'Odin', 'SFC', 'SFCK',
-    'WYR', 'lib', 'main.odin', 'flake.nix', 'flake.lock', 'nix', 'scripts', 'docs',
+    'WYR', 'lib', 'main.odin', 'flake.nix', 'flake.lock', 'nix-project-dev.lock.json', 'nix', 'scripts', 'docs',
 }
 PRIVATE_ROOTS = {'README.md', 'experiments', 'todo', 'reworks', 'instructions'}
 RESERVED = {'.private', '.local', '.work', '.vendor', '.git'}

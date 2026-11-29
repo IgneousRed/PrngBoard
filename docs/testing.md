@@ -43,8 +43,11 @@ mkdir -p .work/build
 
 The same maximal compiler flags apply to checking/building the public root.
 Remove generated executables and debug bundles after their last consumer.
-The launcher's inert fixtures and the dependency checker's protocol fixtures run
-without upstream requests:
+The offline launcher checks cover vendored bytes/modes against the tracked lock,
+PrngBoard's stronger private-input boundaries, new-capture retention and shell
+fallback. Common launcher/executor fixtures live in the pinned `nix-project-dev`
+owner; no owner checkout is needed for these consumer checks or setup. The
+dependency checker's protocol fixtures also run without upstream requests:
 
 ```sh
 ./scripts/dev python3 -B scripts/test-dev.py

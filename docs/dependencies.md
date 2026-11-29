@@ -54,3 +54,21 @@ compiler-flag exception. Historical measurement tables and private experiment
 records are not rewritten as fresh validation.
 
 [native-recipes]: https://github.com/IgneousRed/odin-lint/blob/6cca8868fa34b8ddd291e358ae640571a60c80e4/nix/llvm23/README.md
+
+## Launcher maintenance
+
+`scripts/dev` and `scripts/environment-exec.py` are vendored from
+`nix-project-dev` 0.1.0. The reviewed source revision and executable SHA-256 hashes
+are recorded in [`nix-project-dev.lock.json`](../nix-project-dev.lock.json).
+The offline `scripts/test-dev.py` check detects byte or mode drift against that
+lock without the owner checkout. Activation reads neither the lock nor an
+external launcher installation; Git-free public exports include the lock for
+verification, but it is not a Nix evaluation input.
+
+Maintainers use the owner's `scripts/sync update CONSUMER --revision FULL_COMMIT
+--output NEW_REVIEW_WORKTREE`, review and test the prepared checkout, then commit
+and integrate through this project's normal workflow. This is an operator tool,
+not a setup prerequisite. Keep the two runtime files unchanged outside reviewed
+owner updates. Common launcher/executor protocol coverage belongs to the owner;
+this project retains its private-input, capture-retention and shell-fallback
+contracts in `scripts/test-dev.py`.

@@ -1,0 +1,9 @@
+{
+  "source": "nix-project-dev",
+  "version": "0.1.0",
+  "revision": "2747d6afb55a6350264bb7d8e9a6a740992e03f6",
+  "sha256": {
+    "scripts/dev": "262a912a5b888980696971e36c8bbb43f17ff9f0fdceb2c437cac45329c43cab",
+    "scripts/environment-exec.py": "12e3d1c4212705ab01dffa3918613e1958fed4e33b2c8042699ca900a74a0fe2"
+  }
+}
