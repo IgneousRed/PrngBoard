@@ -17,6 +17,12 @@ default output width is the generator return type's byte width; an explicit
 width, settings, tool version and results together. Do not assume an older
 record's embedded source is identical to today's maintained implementation.
 
+The helper passes the seed as one hexadecimal argument. It reports a failed
+pipe open or short write and returns; on return it closes the pipe and reports
+a nonzero consumer status. It does not change the process's SIGPIPE policy, so
+the default signal action may terminate the writer when a consumer closes early.
+The output buffer is allocated once per invocation, outside the generation loop.
+
 Use [the locked setup](practrand.md) for current tools. Setup checks and bounded
 smoke tests do not establish the historical multi-terabyte claims in README.
 Historical personal campaign durations are not setup prerequisites or current
@@ -43,6 +49,19 @@ mkdir -p .work/build
 
 The same maximal compiler flags apply to checking/building the public root.
 Remove generated executables and debug bundles after their last consumer.
+The dedicated pipe fixture uses an inert bounded reader in place of PractRand,
+checks low-byte payloads at widths 1 through 16 and seed arguments, and exercises
+consumer exit and missing-command handling. It ignores SIGPIPE only in its child
+writer so stdio error handling can be checked. It runs no statistical campaign:
+
+```sh
+./scripts/dev odin build scripts/test-rng-pipe -thread-count:1 -debug \
+  -vet -vet-tabs -vet-using-param -vet-nil-deref -vet-uninitialized \
+  -vet-atomic-access -strict-style -warnings-as-errors \
+  -vet-unused-procedures -vet-packages:main -out:.work/build/test-rng-pipe
+./scripts/dev python3 -B scripts/test-rng-pipe/check.py .work/build/test-rng-pipe
+```
+
 The offline launcher checks cover vendored bytes/modes against the tracked lock,
 PrngBoard's stronger private-input boundaries, new-capture retention and shell
 fallback. Common launcher/executor fixtures live in the pinned `nix-project-dev`

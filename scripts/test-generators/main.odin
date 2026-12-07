@@ -67,6 +67,7 @@ main :: proc() {
 	assert(lib.nth_prime(11) == 37)
 	assert(lib.nth_prime(12) == 41)
 	assert(lib.nth_prime(24) == 97)
+	assert(lib.balanced_prime(2) == 2)
 	assert(intrinsics.count_ones(u8(0x0f)) == 4)
 	assert(intrinsics.count_trailing_zeros(u64(16)) == 4)
 	fmt.println("23 generator variants: 3 seeds x 1000 steps; prime/intrinsic checks passed")

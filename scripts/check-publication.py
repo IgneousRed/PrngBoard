@@ -83,27 +83,35 @@ def check_push(root, private, remote, lines):
 
 
 def check(root, allowed):
+    # The requested policy, not the checkout's directory name, sets visibility.
+    private = allowed == PRIVATE_ROOTS
     entries = subprocess.check_output(
         ['git', '-C', str(root), 'ls-files', '--stage', '-z']).split(b'\0')
     errors = []
     denied = set()
-    if root.name != '.private':
+    if not private:
         denied = {line for line in (root / 'scripts/publication-deny.sha256').read_text().splitlines()
                   if line and not line.startswith('#')}
     for entry in filter(None, entries):
         metadata, raw_path = entry.split(b'\t', 1)
+        mode, oid, stage = metadata.split()
         path = PurePosixPath(raw_path.decode('utf-8'))
         if (path.parts[0] not in allowed or RESERVED.intersection(path.parts)
-                or (root.name != '.private' and path.name == 'AGENTS.md')):
+                or (not private and path.name == 'AGENTS.md')):
             errors.append(f'unreviewed or reserved path: {path}')
-        if metadata.split()[0] not in (b'100644', b'100755'):
+        if not private and path.parts[0] in RECORD_FOLDERS and path.suffix == '.txt':
+            errors.append(f'reclassified staged path: {path}')
+        if stage != b'0':
+            errors.append(f'unmerged index entry: {path}')
+            continue
+        if mode not in (b'100644', b'100755'):
             errors.append(f'symlink, submodule or unsupported file mode: {path}')
         else:
             data = subprocess.check_output(
-                ['git', '-C', str(root), 'cat-file', 'blob', metadata.split()[1].decode()])
+                ['git', '-C', str(root), 'cat-file', 'blob', oid.decode()])
             if hashlib.sha256(data).hexdigest() in denied:
                 errors.append(f'reclassified staged content: {path}')
-            if root.name == '.private' and has_machine_ref_details(data):
+            if private and has_machine_ref_details(data):
                 errors.append(f'machine-only app ref details in staged private content: {path}')
     if errors:
         raise SystemExit('\n'.join(errors))

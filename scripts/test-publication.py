@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Synthetic Git fixtures for private working-instruction boundaries."""
+"""Synthetic Git fixtures for staged and historical publication boundaries."""
+import hashlib
 import importlib.util
 import os
 from pathlib import Path
@@ -14,7 +15,7 @@ PUBLICATION = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(PUBLICATION)
 
 
-class InstructionBoundaryTests(unittest.TestCase):
+class PublicationBoundaryTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix='publication-instructions-')
         self.addCleanup(temporary.cleanup)
@@ -56,6 +57,47 @@ class InstructionBoundaryTests(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, 'reserved path: ' + path):
                     PUBLICATION.check(self.public, PUBLICATION.PUBLIC_ROOTS)
                 self.git(self.public, 'rm', '--cached', '--', path)
+
+    def test_public_policy_does_not_depend_on_checkout_name(self):
+        renamed = self.directory / '.private'
+        self.public.rename(renamed)
+        content = 'synthetic reclassified content\n'
+        (renamed / 'scripts/publication-deny.sha256').write_text(
+            hashlib.sha256(content.encode()).hexdigest() + '\n')
+        for path, data, message in (
+                ('lib/AGENTS.md', 'synthetic instructions\n', 'reserved path'),
+                ('README.md', content, 'reclassified staged content')):
+            with self.subTest(path=path):
+                self.stage(renamed, path, data)
+                with self.assertRaisesRegex(SystemExit, message):
+                    PUBLICATION.check(renamed, PUBLICATION.PUBLIC_ROOTS)
+                self.git(renamed, 'rm', '--cached', '--', path)
+
+    def test_private_policy_does_not_depend_on_checkout_name(self):
+        renamed = self.directory / 'private companion'
+        self.private.rename(renamed)
+        self.stage(renamed, 'instructions/AGENTS.md', 'Policy: refs/t3/*\n')
+        PUBLICATION.check(renamed, PUBLICATION.PRIVATE_ROOTS)
+        self.stage(renamed, 'instructions/AGENTS.md', 'refs/t3/checkpoints/synthetic\n')
+        with self.assertRaisesRegex(SystemExit, 'machine-only app ref details'):
+            PUBLICATION.check(renamed, PUBLICATION.PRIVATE_ROOTS)
+
+    def test_public_staging_rejects_reclassified_record_paths(self):
+        for path in ('FSR/results.txt', 'MWC/nested/run.txt'):
+            with self.subTest(path=path):
+                self.stage(self.public, path, 'new synthetic record, not a denied blob\n')
+                with self.assertRaisesRegex(SystemExit, 'reclassified.*path'):
+                    PUBLICATION.check(self.public, PUBLICATION.PUBLIC_ROOTS)
+                self.git(self.public, 'rm', '--cached', '--', path)
+
+    def test_staging_rejects_unmerged_index_entries(self):
+        records = []
+        for stage, content in enumerate(('base\n', 'ours\n', 'theirs\n'), start=1):
+            oid = self.git(self.public, 'hash-object', '-w', '--stdin', data=content)
+            records.append(f'100644 {oid} {stage}\tREADME.md\n')
+        self.git(self.public, 'update-index', '--index-info', data=''.join(records))
+        with self.assertRaisesRegex(SystemExit, 'unmerged index entry: README.md'):
+            PUBLICATION.check(self.public, PUBLICATION.PUBLIC_ROOTS)
 
     def test_public_history_rejects_removed_nested_instructions(self):
         self.stage(self.public, 'lib/AGENTS.md')

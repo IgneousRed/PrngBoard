@@ -49,7 +49,7 @@ test_rng :: proc(
 	}
 
 	args := fmt.aprintf(
-		"%s 0x%16x\n",
+		"%s 0x%x",
 		"PractRandTest stdin -tf 2 -te 1 -tlmin 10 -tlmax 99 -multithreaded -seed",
 		seed,
 	)
@@ -57,9 +57,20 @@ test_rng :: proc(
 	argsc := strings.clone_to_cstring(args)
 	defer delete(argsc)
 	f := popen(argsc, "w")
+	if f == nil {
+		libc.perror("PractRandTest pipe open")
+		return
+	}
+	defer {
+		status := pclose(f)
+		if status != 0 {
+			fmt.eprintf("PractRandTest pipe close returned status %d\n", status)
+		}
+	}
 
 	// Divisible by 1..=16, and less than 1 << 20
-	buf := [720_720]u8{}
+	buf := make([]u8, 720_720)
+	defer delete(buf)
 	rng := init(seed)
 	for {
 		for out := 0; out < len(buf); out += outBytes {
@@ -68,6 +79,9 @@ test_rng :: proc(
 				buf[out + b], val = u8(val), val >> 8
 			}
 		}
-		libc.fwrite(&buf, size_of(u8), len(buf), f)
+		if libc.fwrite(raw_data(buf), size_of(u8), len(buf), f) != len(buf) {
+			libc.perror("PractRandTest pipe write")
+			return
+		}
 	}
 }
