@@ -1,6 +1,6 @@
 {
   description = "Locked development dependencies for prng-board";
-  inputs.nix-deps.url = "github:IgneousRed/nix-deps/edc0d5056a495abe2a5600940b1be4be203a5431";
+  inputs.nix-deps.url = "github:IgneousRed/nix-deps/0d2b4c7d450a71fed63451317389c0278f60bd01";
   inputs.nixpkgs.follows = "nix-deps/nixpkgs";
   outputs = { nixpkgs, nix-deps, ... }:
     let
@@ -18,18 +18,7 @@
             }
             else nix-deps.lib.toolchain.${system};
           python = toolchain.python;
-          # The shared release has no ARM Linux package exports yet. Use its
-          # exact command recipe and scripts with this same followed package set.
-          maintenance = if system != "aarch64-linux" then nix-deps.packages.${system}
-            else let
-              command = name: script: pkgs.writeShellScriptBin name ''
-                export PATH=${pkgs.git}/bin:$PATH
-                exec ${python}/bin/python3 -I ${script} "$@"
-              '';
-            in {
-              check-publication = command "check-publication" (nix-deps + "/tool/check-publication");
-              check-deps = command "check-deps" (nix-deps + "/tool/check-deps");
-            };
+          maintenance = nix-deps.packages.${system};
           environmentMetadata = pkgs.writeText "project-environment.json" (builtins.toJSON {
             schema = 1;
             variables = {

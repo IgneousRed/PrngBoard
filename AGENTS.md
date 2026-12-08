@@ -24,5 +24,5 @@ Narrow compatibility exceptions:
 2. `tool/dev` and `tool/environment-exec.py` are the exact reviewed first-party
    bootstrap pair authenticated by `nix-project-dev.lock.json`.
 3. ARM Linux uses the same followed catalog and pinned portable LLVM 22 recipe;
-   its maintenance wrappers use the shared scripts and identical command recipe
-   until the shared flake exports that platform. Native Linux execution is TODO.
+   maintenance commands use the shared packages on all supported platforms.
+   Native Linux execution is TODO.

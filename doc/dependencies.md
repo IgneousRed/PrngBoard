@@ -1,9 +1,9 @@
 # Dependency provenance and compatibility
 
 Nix and the checked-in lock are the setup contract. The public shared owner is
-[`nix-deps` v0.2.0](https://github.com/IgneousRed/nix-deps/tree/edc0d5056a495abe2a5600940b1be4be203a5431),
-exact revision `edc0d5056a495abe2a5600940b1be4be203a5431` and source NAR
-`sha256-+z2BnB2jRPwU4bwk2SBV+zk8MqAa9SlCQ0KSvT/JuRU=`. The root `nixpkgs`
+[`nix-deps` v0.2.1](https://github.com/IgneousRed/nix-deps/tree/0d2b4c7d450a71fed63451317389c0278f60bd01),
+exact revision `0d2b4c7d450a71fed63451317389c0278f60bd01` and source NAR
+`sha256-fasZPqKfgNhnBXn+DjD2SHVIse2at3/GE5WIKLwR5VM=`. The root `nixpkgs`
 input follows `nix-deps/nixpkgs`, revision
 `9de57ddbd4f8f6001f08020a2db0187e2e499888`, NAR
 `sha256-8omOVUM/+vAkYC4l6/ahB3tEN8S4+nAvGnVrnP8Dw+Q=`. No independent catalog,
@@ -35,10 +35,8 @@ package, runner or lint gate is introduced.
 | Linux | Existing Odin-compatible LLVM 22.1.8 role on aarch64/x86_64, with the followed catalog's Python and Raylib/library recipes. Native Linux execution remains TODO, not certified by Darwin tests. |
 
 The shared maintenance commands `check-deps` and `check-publication` are selected
-from the pinned owner packages on Darwin/x86_64 Linux. ARM Linux uses that same
-command recipe with the pinned shared scripts and its followed catalog's Python
-and Git, because v0.2.0 does not export maintenance packages for ARM. No tool
-payload is copied into this project. Maintenance commands bring the owner's
+from the pinned owner packages on all three platforms, including ARM Linux.
+No tool payload is copied into this project. Maintenance commands bring the owner's
 binary-cached Git and its helper runtimes into the closure; those are distinct
 from the selected native Python, as documented by the shared owner. Optional
 Node/Rust/linter/fuzzer tools remain unselected.
@@ -47,6 +45,8 @@ Node/Rust/linter/fuzzer tools remain unselected.
 library's newest release or compatibility. `--offline` validates exact pins only;
 the commit hook uses it for deterministic pin validation. Run the online
 availability review separately before committing and report transient failures.
+The shared checker accepts `GH_TOKEN` or `GITHUB_TOKEN` for authenticated GitHub
+availability requests.
 `check-publication --staged` / `--revision HEAD` inspect public index/commit blobs
 under the current standard, not all historical ancestry. The companion receives
 separate scoped path/content/exclusion verification rather than this public-only
@@ -68,13 +68,14 @@ procedure-signature assertions, keeping every selector available without a defau
 compiler-flag exception. Historical measurement tables and private experiment
 records are not rewritten as fresh validation.
 
-[native-recipes]: https://github.com/IgneousRed/nix-deps/blob/edc0d5056a495abe2a5600940b1be4be203a5431/nix/llvm23/README.md
-[shared-dependencies]: https://github.com/IgneousRed/nix-deps/blob/edc0d5056a495abe2a5600940b1be4be203a5431/doc/dependencies.md
+[native-recipes]: https://github.com/IgneousRed/nix-deps/blob/0d2b4c7d450a71fed63451317389c0278f60bd01/nix/llvm23/README.md
+[shared-dependencies]: https://github.com/IgneousRed/nix-deps/blob/0d2b4c7d450a71fed63451317389c0278f60bd01/doc/dependencies.md
 
 ## Launcher maintenance
 
 `tool/dev` and `tool/environment-exec.py` are the first-party bootstrap from
-the `nix-project-dev` launcher in `nix-deps` v0.2.0. The reviewed source revision
+the `nix-project-dev` launcher in `nix-deps` v0.2.0; v0.2.1 leaves these bytes
+unchanged, so no bootstrap sync is needed. The reviewed source revision
 and executable SHA-256 hashes are recorded in [`nix-project-dev.lock.json`](../nix-project-dev.lock.json).
 The offline `script/test-dev.py` check detects byte or mode drift against that
 lock without the owner checkout. Activation reads neither the lock nor an
