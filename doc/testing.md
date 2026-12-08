@@ -39,12 +39,12 @@ These checks do not prove algorithm correctness, randomness, period or speed.
 
 ```sh
 mkdir -p .work/build
-./scripts/dev odin build scripts/test-generators -thread-count:1 -debug \
+./tool/dev odin build script/test-generators -thread-count:1 -debug \
   -vet -vet-tabs -vet-using-param -vet-nil-deref -vet-uninitialized \
   -vet-atomic-access -strict-style -warnings-as-errors \
   -vet-unused-procedures -vet-packages:main -out:.work/build/test-generators
-./scripts/dev .work/build/test-generators
-./scripts/dev PractRandTest --self_test
+./tool/dev .work/build/test-generators
+./tool/dev PractRandTest --self_test
 ```
 
 The same maximal compiler flags apply to checking/building the public root.
@@ -55,21 +55,21 @@ consumer exit and missing-command handling. It ignores SIGPIPE only in its child
 writer so stdio error handling can be checked. It runs no statistical campaign:
 
 ```sh
-./scripts/dev odin build scripts/test-rng-pipe -thread-count:1 -debug \
+./tool/dev odin build script/test-rng-pipe -thread-count:1 -debug \
   -vet -vet-tabs -vet-using-param -vet-nil-deref -vet-uninitialized \
   -vet-atomic-access -strict-style -warnings-as-errors \
   -vet-unused-procedures -vet-packages:main -out:.work/build/test-rng-pipe
-./scripts/dev python3 -B scripts/test-rng-pipe/check.py .work/build/test-rng-pipe
+./tool/dev python3 -B script/test-rng-pipe/check.py .work/build/test-rng-pipe
 ```
 
-The offline launcher checks cover vendored bytes/modes against the tracked lock,
-PrngBoard's stronger private-input boundaries, new-capture retention and shell
-fallback. Common launcher/executor fixtures live in the pinned `nix-project-dev`
-owner; no owner checkout is needed for these consumer checks or setup. The
-dependency checker's protocol fixtures also run without upstream requests:
+The offline bootstrap checks cover bytes/modes against the tracked lock,
+reserved private-input boundaries, new-capture retention, public instruction
+staging and shell fallback. Shared launcher/maintenance tests live in the pinned
+`nix-deps` owner; no owner checkout is needed for consumer setup.
 
 ```sh
-./scripts/dev python3 -B scripts/test-dev.py
-./scripts/dev python3 -B scripts/test_check_deps.py
-./scripts/dev python3 -B scripts/test-publication.py
+./tool/dev python3 -B script/test-dev.py
+./tool/dev check-publication --staged
+./tool/dev check-publication --revision HEAD
+./tool/dev check-deps
 ```

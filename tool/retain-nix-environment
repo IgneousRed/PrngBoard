@@ -7,8 +7,8 @@ fail() {
     exit 2
 }
 
-[ "$#" -eq 1 ] || fail 'usage: scripts/retain-nix-environment NEW_CAPTURE_ROOT_LINK'
-[ -n "${PROJECT_NIX_ENVIRONMENT:-}" ] || fail 'run the capture through scripts/dev first'
+[ "$#" -eq 1 ] || fail 'usage: tool/retain-nix-environment NEW_CAPTURE_ROOT_LINK'
+[ -n "${PROJECT_NIX_ENVIRONMENT:-}" ] || fail 'run the capture through tool/dev first'
 case "$PROJECT_NIX_ENVIRONMENT" in
     /*) ;;
     *) fail 'PROJECT_NIX_ENVIRONMENT must be absolute' ;;

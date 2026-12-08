@@ -1,16 +1,8 @@
-# Exe
-prng-board
-
-# Config
-ols.json
-
-# Mac OS
-.DS_Store
-
-/.work/
 /.private/
 /.local/
-/.vendor/
-
-# Working instructions are private at every depth.
-AGENTS.md
+/.work/
+__pycache__/
+*.pyc
+.DS_Store
+/prng-board
+/ols.json

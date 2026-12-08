@@ -93,7 +93,7 @@ trap 'forward_signal TERM 143' TERM
 stage() {
     relative=$1
     case "/$relative/" in
-        *//*|*/../*|*/./*|*/.git/*|*/.work/*|*/.private/*|*/.local/*|*/.vendor/*|*/.tmp/*|*/.venv/*|*/node_modules/*|*/results/*|*/AGENTS.md/*)
+        *//*|*/../*|*/./*|*/.git/*|*/.work/*|*/.private/*|*/.local/*|*/.vendor/*|*/.tmp/*|*/.deps/*|*/.venv/*|*/node_modules/*|*/results/*)
             fail "invalid source input: $relative" ;;
     esac
     # find sees the listed entry and descendants, not symlinked ancestors.
@@ -108,9 +108,9 @@ stage() {
         esac
     done
     [ -e "$project/$relative" ] || fail "missing source input: $relative"
-    # Escaping symlinks, private instructions and generated trees stay out of the flake snapshot.
-    invalid=$(find "$project/$relative" \( -type l -o -name .git -o -name .work -o -name .private -o -name .local -o -name .vendor -o -name .tmp -o -name .venv -o -name node_modules -o -name results -o -name AGENTS.md \) -print)
-    [ -z "$invalid" ] || fail "source input contains symlinks, private instructions or generated data: $relative"
+    # Escaping symlinks, private material and generated trees stay out of the flake snapshot.
+    invalid=$(find "$project/$relative" \( -type l -o -name .git -o -name .work -o -name .private -o -name .local -o -name .vendor -o -name .tmp -o -name .deps -o -name .venv -o -name node_modules -o -name results \) -print)
+    [ -z "$invalid" ] || fail "source input contains symlinks, private material or generated data: $relative"
     case "$relative" in
         */*) mkdir -p "$source/${relative%/*}" ;;
     esac
@@ -171,7 +171,7 @@ rm -rf "$source"
 # Preserve stdin explicitly: POSIX asynchronous commands otherwise read /dev/null.
 exec 3<&0
 : > "$staging/command-handoff"
-"$environment/bin/python3" -I "$project/scripts/environment-exec.py" \
+"$environment/bin/python3" -I "$project/tool/environment-exec.py" \
     "$project" "$environment" "$nix" "$@" <&3 3<&- &
 child=$!
 printf '%s\n' "$child" > "$staging/command-pid"

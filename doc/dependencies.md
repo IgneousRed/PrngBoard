@@ -1,9 +1,9 @@
 # Dependency provenance and compatibility
 
 Nix and the checked-in lock are the setup contract. The public shared owner is
-[`nix-deps` v0.1.1](https://github.com/IgneousRed/nix-deps/tree/9c5fa45ce0e713b14e0b8bcde6bec9c666f67478),
-exact revision `9c5fa45ce0e713b14e0b8bcde6bec9c666f67478` and source NAR
-`sha256-QCNTGTawRlW1PgkfD/JXIHnm2dymAmchoT0F2iaKtew=`. The root `nixpkgs`
+[`nix-deps` v0.2.0](https://github.com/IgneousRed/nix-deps/tree/edc0d5056a495abe2a5600940b1be4be203a5431),
+exact revision `edc0d5056a495abe2a5600940b1be4be203a5431` and source NAR
+`sha256-+z2BnB2jRPwU4bwk2SBV+zk8MqAa9SlCQ0KSvT/JuRU=`. The root `nixpkgs`
 input follows `nix-deps/nixpkgs`, revision
 `9de57ddbd4f8f6001f08020a2db0187e2e499888`, NAR
 `sha256-8omOVUM/+vAkYC4l6/ahB3tEN8S4+nAvGnVrnP8Dw+Q=`. No independent catalog,
@@ -27,54 +27,64 @@ package, runner or lint gate is introduced.
 | Odin | Published monthly release `dev-2026-11a`, exact source `9a6991685ddf663956d9836602eb421e141fc443`; not an unpinned development branch. |
 | Darwin native compiler/linker | LLVM/Clang/LLD 23.1.6 through the existing verified macOS bottle provider. |
 | Darwin SDK | SDK 14.4 headers/frameworks and SDK 27.0 C++ text stubs; **not** a full SDK 27 migration. |
-| Python | 3.15.2, rebuilt with the same native toolchain and full LTO; public catalog Python remains the separate checker/bootstrap role. |
+| Python | 3.15.2; Darwin uses the shared native full-LTO recipe and Linux uses the followed catalog. Shared maintenance commands use that platform selection. |
 | Compiler vendor bindings | Raylib 6.2 retains static/dynamic outputs and platform bindings; GLFW is 3.5.1. |
 | Statistical setup tool | PractRand 0.96, RNG_test only, retaining the ARM chrono/x86-intrinsic compatibility patch. Historical comparison results remain historical. |
 | Updated selected libraries | Zstd 1.6.0, Zlib 1.4, Expat 2.11.0, SQLite 3.54.1 and Readline 8.3p6, using the common recipes rather than project-specific overrides. |
 | Preserved provider exceptions | OpenSSL 3.5.9 LTS, full-feature Cctools 1010.6 command contract and independent build/bootstrap compiler roles. Features/references are not stripped to force version convergence. |
 | Linux | Existing Odin-compatible LLVM 22.1.8 role on aarch64/x86_64, with the followed catalog's Python and Raylib/library recipes. Native Linux execution remains TODO, not certified by Darwin tests. |
 
-The unit also exposes optional Git/Perl, Rust/Cargo and Node recipes. They stay
-lazy and are not added to this project's runtime environment. No linter, fuzzer,
-direct-tools or UI/web dependency is introduced. Build-time tools and libraries
-are distinct from runtime selections; the four-entry read-only checker reports
-its declared core sources, not a claim that every transitive provider is newest.
+The shared maintenance commands `check-deps` and `check-publication` are selected
+from the pinned owner packages on Darwin/x86_64 Linux. ARM Linux uses that same
+command recipe with the pinned shared scripts and its followed catalog's Python
+and Git, because v0.2.0 does not export maintenance packages for ARM. No tool
+payload is copied into this project. Maintenance commands bring the owner's
+binary-cached Git and its helper runtimes into the closure; those are distinct
+from the selected native Python, as documented by the shared owner. Optional
+Node/Rust/linter/fuzzer tools remain unselected.
 
-The catalog refresh changes store identities even where versions stay the same.
-The selected Darwin Odin, native LLVM and Python outputs match the shared owner's
-already-realized outputs; they are not the previous catalog's store objects.
-PractRand and small environment/metadata leaves can require consumer builds.
-Compare actual derivations and recursive runtime closures before realization;
-total closure sizes are not incremental disk costs. Existing working roots and
-recovery data are not cleanup targets of this dependency migration. No optional
-Git/Node/Rust/linter/fuzzer component is added to the selected runtime.
+`check-deps` reports GitHub flake-input availability, not every transitive
+library's newest release or compatibility. `--offline` validates exact pins only;
+the commit hook uses it for deterministic pin validation. Run the online
+availability review separately before committing and report transient failures.
+`check-publication --staged` / `--revision HEAD` inspect public index/commit blobs
+under the current standard, not all historical ancestry. The companion receives
+separate scoped path/content/exclusion verification rather than this public-only
+checker. The retired local protocol/publication checker copies and their fixtures
+are replaced by the shared owner's maintained implementation and tests.
+
+The native Odin/LLVM/Python selections remain unchanged from the prior shared
+release. Compare derivations and closure identities before realization; cache
+and small environment/maintenance leaf requirements are host-dependent. Existing
+working roots, recovery and scientific records are not cleanup targets.
 
 ## Source compatibility
 
 Three deprecated `core:intrinsics` imports were changed to `base:intrinsics`;
-their helper procedure bodies and all generator implementations/constants remain
-unchanged. The inactive public selector now uses compile-time procedure-signature
-assertions, keeping every selector available without a default campaign or a
+that import migration did not alter helper procedure bodies or generator
+implementations/constants. Later bounded prime/pipe fixes are covered by the
+checks in `testing.md`. The inactive public selector uses compile-time
+procedure-signature assertions, keeping every selector available without a default campaign or a
 compiler-flag exception. Historical measurement tables and private experiment
 records are not rewritten as fresh validation.
 
-[native-recipes]: https://github.com/IgneousRed/nix-deps/blob/9c5fa45ce0e713b14e0b8bcde6bec9c666f67478/nix/llvm23/README.md
-[shared-dependencies]: https://github.com/IgneousRed/nix-deps/blob/9c5fa45ce0e713b14e0b8bcde6bec9c666f67478/docs/dependencies.md
+[native-recipes]: https://github.com/IgneousRed/nix-deps/blob/edc0d5056a495abe2a5600940b1be4be203a5431/nix/llvm23/README.md
+[shared-dependencies]: https://github.com/IgneousRed/nix-deps/blob/edc0d5056a495abe2a5600940b1be4be203a5431/doc/dependencies.md
 
 ## Launcher maintenance
 
-`scripts/dev` and `scripts/environment-exec.py` are vendored from
-the `nix-project-dev` launcher in `nix-deps` v0.1.1. The reviewed source revision
+`tool/dev` and `tool/environment-exec.py` are the first-party bootstrap from
+the `nix-project-dev` launcher in `nix-deps` v0.2.0. The reviewed source revision
 and executable SHA-256 hashes are recorded in [`nix-project-dev.lock.json`](../nix-project-dev.lock.json).
-The offline `scripts/test-dev.py` check detects byte or mode drift against that
+The offline `script/test-dev.py` check detects byte or mode drift against that
 lock without the owner checkout. Activation reads neither the lock nor an
 external launcher installation; Git-free public exports include the lock for
 verification, but it is not a Nix evaluation input.
 
-Maintainers use the owner's `scripts/sync update CONSUMER --revision FULL_COMMIT
+Maintainers use the owner's `tool/sync update CONSUMER --revision FULL_COMMIT
 --output NEW_REVIEW_WORKTREE`, review and test the prepared checkout, then commit
 and integrate through this project's normal workflow. This is an operator tool,
 not a setup prerequisite. Keep the two runtime files unchanged outside reviewed
 owner updates. Common launcher/executor protocol coverage belongs to the owner;
 this project retains its private-input, capture-retention and shell-fallback
-contracts in `scripts/test-dev.py`.
+contracts in `script/test-dev.py`.

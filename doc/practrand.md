@@ -4,10 +4,10 @@ Nix and the checked-in lock provide PractRand 0.96 as `PractRandTest`; no separa
 installation or manual PATH change is needed. From the repository root:
 
 ```sh
-./scripts/dev PractRandTest --self_test
+./tool/dev PractRandTest --self_test
 mkdir -p .work/build
-./scripts/dev odin build . -thread-count:1 -debug -out:.work/build/prng-board
-./scripts/dev .work/build/prng-board
+./tool/dev odin build . -thread-count:1 -debug -out:.work/build/prng-board
+./tool/dev .work/build/prng-board
 ```
 
 The public `main.odin` is a selectable benchmark harness: all timing/statistical

@@ -182,15 +182,15 @@ Also speed tests are currently needed.
 
 [Nix](https://nix.dev/install-nix.html) is required. The tracked flake and lock select
 the toolchain; no sibling checkout or populated cache is required. Run
-`./scripts/dev` to enter the locked shell, or pass a command as shown below.
+`./tool/dev` to enter the locked shell, or pass a command as shown below.
 
 ```sh
-./scripts/dev odin version
+./tool/dev odin version
 mkdir -p .work/build
-./scripts/dev odin build . -thread-count:1 -debug -out:.work/build/prng-board
+./tool/dev odin build . -thread-count:1 -debug -out:.work/build/prng-board
 ```
 
-Enable the pre-commit check once per clone with `git config core.hooksPath .githooks`, or run `./scripts/check-deps` before every commit. It reports available dependency
+Enable the pre-commit check once per clone with `git config core.hooksPath .githooks`, or run `./tool/dev check-deps` before every commit. It reports available dependency
 updates without changing the lock. Run builds from this directory; the launcher
 keeps its generated environment under ignored `.work/` and works from source
 archives as well as Git checkouts. Existing experiment data is not setup input.
@@ -200,32 +200,23 @@ Python 3.15.2. Linux retains its locked toolchain and requires separate runtime
 verification.
 
 The shared environment also supplies PractRand 0.96 as `PractRandTest`, used by
-statistical invocations in the public harness. See [PractRand setup](docs/practrand.md)
-and [testing guidance](docs/testing.md). Run generated programs through
-`./scripts/dev` so the pinned executable is on PATH. The default harness exits
+statistical invocations in the public harness. See [PractRand setup](doc/practrand.md)
+and [testing guidance](doc/testing.md). Run generated programs through
+`./tool/dev` so the pinned executable is on PATH. The default harness exits
 without starting a timing or statistical campaign; uncomment only the invocation
 you intend to run.
 
-The public source, documentation and setup do not require private or local state.
-Reserved folders and private working instructions (`AGENTS.md` at any depth) are
-excluded from Git publication, source staging and archives.
-Before committing, enable the hook above or run
-`./scripts/dev python3 scripts/check-publication.py` against the staged tree.
-New root paths require publication review. Maintained generator implementations,
-`lib/`, the benchmark entrypoint, setup, general documentation and
-`LanguageDefaultPrng.txt` are public. Private experiments and planning are not
-public setup inputs; machine-only evidence and recovery must never be uploaded.
+The public source, instructions, documentation and setup do not require private
+or machine-local files. The shared publication checker inspects the staged or
+committed public tree; `.private/`, `.local/` and `.work/` are excluded from
+uploads and source archives. See [AGENTS.md](AGENTS.md) for approved destinations
+and project maintenance rules.
 
-When records become private or local-only, their more-visible history must also
-be sanitized; a deletion at HEAD is insufficient. Run the publication check with
-`--history --ref refs/heads/main` before pushing, and do not merge old
-pre-migration ancestry back in. Only the explicit `main` ref is approved for
-upload; app-owned recovery refs and backup refs stay machine-only. Never use a
-mirror push. Local app recovery is outside the publication task and remains
-untouched; no app shutdown or checkpoint maintenance is required.
-History replacement changes commit identities: update pins through their owners
-rather than assuming old SHAs remain supported. Hosted caches and other clones
-are outside the guarantees of an owned-ref rewrite.
+Run `./tool/dev check-publication --staged` before committing and
+`./tool/dev check-publication --revision HEAD` before pushing. The repository
+hooks perform publication checks and offline pin validation; run the online
+availability check separately before committing.
+No automatic dependency upgrade or project release is implied.
 
 Debug builds and bounded startup have been verified on Apple Silicon macOS 27.2.1.
 The public harness passes the maximal warnings-as-errors check. The former
@@ -234,7 +225,7 @@ bodies are unchanged. Compile-time selector API checks keep the default harness
 idle without unused imports. Enable the commented `core:fmt` import as well when
 selecting the balanced-prime printing example.
 
-See [dependency provenance and compatibility](docs/dependencies.md) and the
-[bounded smoke checks](docs/testing.md#bounded-setup-and-functional-checks).
+See [dependency provenance and compatibility](doc/dependencies.md) and the
+[bounded smoke checks](doc/testing.md#bounded-setup-and-functional-checks).
 Linux runtime verification remains TODO; setup checks do not establish fresh
 statistical or performance measurements.

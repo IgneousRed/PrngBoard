@@ -1,6 +1,6 @@
 {
   description = "Locked development dependencies for prng-board";
-  inputs.nix-deps.url = "github:IgneousRed/nix-deps/9c5fa45ce0e713b14e0b8bcde6bec9c666f67478";
+  inputs.nix-deps.url = "github:IgneousRed/nix-deps/edc0d5056a495abe2a5600940b1be4be203a5431";
   inputs.nixpkgs.follows = "nix-deps/nixpkgs";
   outputs = { nixpkgs, nix-deps, ... }:
     let
@@ -18,6 +18,18 @@
             }
             else nix-deps.lib.toolchain.${system};
           python = toolchain.python;
+          # The shared release has no ARM Linux package exports yet. Use its
+          # exact command recipe and scripts with this same followed package set.
+          maintenance = if system != "aarch64-linux" then nix-deps.packages.${system}
+            else let
+              command = name: script: pkgs.writeShellScriptBin name ''
+                export PATH=${pkgs.git}/bin:$PATH
+                exec ${python}/bin/python3 -I ${script} "$@"
+              '';
+            in {
+              check-publication = command "check-publication" (nix-deps + "/tool/check-publication");
+              check-deps = command "check-deps" (nix-deps + "/tool/check-deps");
+            };
           environmentMetadata = pkgs.writeText "project-environment.json" (builtins.toJSON {
             schema = 1;
             variables = {
@@ -47,7 +59,8 @@
           '';
           environment = pkgs.buildEnv {
             name = "odin-native-development";
-            paths = [ toolchain.odin python metadata (import ./nix/practrand.nix { inherit pkgs toolchain; }) ];
+            paths = [ toolchain.odin python metadata (import ./nix/practrand.nix { inherit pkgs toolchain; })
+              maintenance.check-publication maintenance.check-deps ];
           };
         in { inherit pkgs python environment updateMetadata; };
     in {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline vendoring and PrngBoard-only launcher contracts; no upstream requests."""
+"""Offline bootstrap and PrngBoard-only launcher contracts; no upstream requests."""
 import hashlib
 import importlib.util
 import json
@@ -14,11 +14,11 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ('scripts/dev', 'scripts/environment-exec.py')
+FILES = ('tool/dev', 'tool/environment-exec.py')
 
 
-class VendoringTests(unittest.TestCase):
-    def test_vendored_bytes_and_modes_match_reviewed_lock(self):
+class BootstrapTests(unittest.TestCase):
+    def test_bootstrap_bytes_and_modes_match_reviewed_lock(self):
         lock_path = ROOT / 'nix-project-dev.lock.json'
         self.assertTrue(stat.S_ISREG(lock_path.lstat().st_mode))
         lock = json.loads(lock_path.read_text())
@@ -27,7 +27,7 @@ class VendoringTests(unittest.TestCase):
         self.assertRegex(lock['version'], r'\A[0-9]+\.[0-9]+\.[0-9]+\Z')
         self.assertRegex(lock['revision'], r'\A[0-9a-f]{40}\Z')
         self.assertEqual(set(lock['sha256']), set(FILES))
-        self.assertFalse((ROOT / 'scripts').is_symlink())
+        self.assertFalse((ROOT / 'tool').is_symlink())
         for name in FILES:
             with self.subTest(path=name):
                 path = ROOT / name
@@ -44,10 +44,10 @@ class ConsumerTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.directory = Path(temporary.name).resolve()
         self.project = self.directory / 'public source # with spaces'
-        for name in ('scripts', 'nix', 'code'):
+        for name in ('tool', 'nix', 'code'):
             (self.project / name).mkdir(parents=True)
         for name in ('dev', 'environment-exec.py', 'retain-nix-environment'):
-            shutil.copy2(ROOT / 'scripts' / name, self.project / 'scripts' / name)
+            shutil.copy2(ROOT / 'tool' / name, self.project / 'tool' / name)
         (self.project / 'flake.nix').write_text('{}\n')
         (self.project / 'flake.lock').write_text('{}\n')
         (self.project / 'nix/source-files').write_text('code\n')
@@ -73,7 +73,7 @@ class ConsumerTests(unittest.TestCase):
         }
 
     def launch(self, *arguments):
-        return subprocess.run([str(self.project / 'scripts/dev'), *arguments],
+        return subprocess.run([str(self.project / 'tool/dev'), *arguments],
                               cwd=self.directory, env=self.exported, text=True,
                               capture_output=True, timeout=10)
 
@@ -94,26 +94,20 @@ class ConsumerTests(unittest.TestCase):
                 nested.rmdir()
                 self.assertEqual(list((self.project / '.work/nix').glob('stage.*')), [])
 
-    def test_private_instructions_are_rejected_directly_and_when_nested(self):
-        for relative, source in (('AGENTS.md', 'AGENTS.md'),
-                                 ('code/AGENTS.md', 'code'),
-                                 ('nix/AGENTS.md', 'code')):
-            with self.subTest(relative=relative):
-                instruction = self.project / relative
-                instruction.write_text('synthetic private instructions\n')
-                self.addCleanup(instruction.unlink, missing_ok=True)
-                (self.project / 'nix/source-files').write_text(source + '\n')
-                result = self.launch('unused-command')
-                self.assertEqual(result.returncode, 2, result.stderr)
-                self.assertFalse(self.arguments.exists())
-                self.assertEqual(list((self.project / '.work/nix').glob('stage.*')), [])
-                instruction.unlink()
+    def test_public_instructions_can_be_staged_as_source(self):
+        instruction = self.project / 'AGENTS.md'
+        instruction.write_text('Portable public maintenance instructions\n')
+        (self.project / 'nix/source-files').write_text('AGENTS.md\n')
+        result = self.launch('--eval', 'fixture', '--raw')
+        self.assertEqual(result.returncode, 90, result.stderr)
+        self.assertTrue(self.arguments.exists())
+        self.assertEqual(list((self.project / '.work/nix').glob('stage.*')), [])
 
     def test_new_capture_registers_indirect_root_without_replacing_existing_root(self):
         capture = self.directory / 'new capture'
         capture.mkdir()
         link = capture / 'nix-environment'
-        command = [str(self.project / 'scripts/retain-nix-environment'), str(link)]
+        command = [str(self.project / 'tool/retain-nix-environment'), str(link)]
         environment = self.exported | {'PROJECT_NIX_ENVIRONMENT': str(self.environment)}
         result = subprocess.run(command, env=environment, text=True, capture_output=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -125,7 +119,7 @@ class ConsumerTests(unittest.TestCase):
         self.assertEqual(link.resolve(), self.environment)
 
     def test_shell_entry_uses_manifest_shell_or_posix_fallback(self):
-        spec = importlib.util.spec_from_file_location('consumer_executor', ROOT / 'scripts/environment-exec.py')
+        spec = importlib.util.spec_from_file_location('consumer_executor', ROOT / 'tool/environment-exec.py')
         executor = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(executor)
         nix = self.directory / 'tools/nix'
