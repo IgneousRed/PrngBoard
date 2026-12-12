@@ -22,13 +22,13 @@ is_prime :: proc(n: u64) -> bool {
 	return true
 }
 
-// Finds primes in a sequence, memoizing each.
-// Takes a long time if given large `n`.
-// Not optimized.
+// Zero-based. Grow the cache using odd candidates and their possible prime factors.
 nth_prime :: proc(n: uint) -> uint {
-	for i := primeArr[len(primeArr) - 1] + 1; uint(len(primeArr)) <= n; i += 1 {
+	for i := primeArr[len(primeArr) - 1] + 2; uint(len(primeArr)) <= n; i += 2 {
 		isPrime := true
-		for p in primeArr {
+		for p in primeArr[1:] {
+			// Equivalent to p*p > i, without overflowing the product.
+			if p > i / p {break}
 			if i % p == 0 {
 				isPrime = false
 				break
@@ -69,19 +69,6 @@ pow_mod :: proc(a, b, m: u64) -> u64 {
 
 @(private)
 mul_mod :: proc(a, b, m: u64) -> u64 {
-	a, b := a, b
-	r: u64
-	for b > 0 {
-		if b & 1 > 0 {r = add_mod(r, a, m)}
-		b >>= 1
-		if b > 0 {a = add_mod(a, a, m)}
-	}
-	return r
-}
-
-@(private)
-add_mod :: proc(a, b, m: u64) -> u64 {
-	r := a + b
-	if r < a {r -= m}
-	return r % m
+	// The full product of two u64 values fits in u128.
+	return u64(u128(a) * u128(b) % u128(m))
 }

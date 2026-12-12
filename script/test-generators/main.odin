@@ -29,6 +29,34 @@ smoke :: proc(init: proc(_: $S) -> $R, next: proc(_: ^R) -> $O) {
 	}
 }
 
+check_primes :: proc() {
+	// Compare both public helpers to a sieve, including squares and cache growth.
+	composite: [4096]bool
+	index: uint
+	for n in 2 ..< len(composite) {
+		assert(lib.is_prime(u64(n)) == !composite[n])
+		if composite[n] {continue}
+		assert(lib.nth_prime(index) == uint(n))
+		index += 1
+		for multiple := n * n; multiple < len(composite); multiple += n {
+			composite[multiple] = true
+		}
+	}
+	assert(lib.nth_prime(0) == 2)
+	assert(lib.nth_prime(9_999) == 104_729)
+	assert(lib.nth_prime(24) == 97)
+
+	// Exercise full-width products, a large prime square and strong pseudoprimes.
+	assert(!lib.is_prime(0))
+	assert(!lib.is_prime(1))
+	assert(lib.is_prime(65_537))
+	assert(lib.is_prime(18_446_744_073_709_551_557))
+	assert(!lib.is_prime(4_294_967_291 * 4_294_967_291))
+	assert(!lib.is_prime(341_550_071_728_321))
+	assert(!lib.is_prime(3_825_123_056_546_413_051))
+	assert(!lib.is_prime(~u64(0)))
+}
+
 main :: proc() {
 	smoke(FSR.FSR8_init, FSR.FSR8_u8)
 	smoke(FSR.FSR16_init, FSR.FSR16_u16)
@@ -55,18 +83,7 @@ main :: proc() {
 	smoke(Odin.Odin_init, Odin.Odin_u64)
 
 	// Mathematical fixtures, independent of generated PRNG output.
-	primes := [15]u64{2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 97, 65537}
-	for prime in primes {
-		assert(lib.is_prime(prime))
-	}
-	composites := [9]u64{0, 1, 4, 9, 15, 21, 25, 49, 65535}
-	for composite in composites {
-		assert(!lib.is_prime(composite))
-	}
-	assert(lib.nth_prime(0) == 2)
-	assert(lib.nth_prime(11) == 37)
-	assert(lib.nth_prime(12) == 41)
-	assert(lib.nth_prime(24) == 97)
+	check_primes()
 	assert(lib.balanced_prime(2) == 2)
 	assert(intrinsics.count_ones(u8(0x0f)) == 4)
 	assert(intrinsics.count_trailing_zeros(u64(16)) == 4)

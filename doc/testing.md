@@ -33,12 +33,17 @@ runtime estimates. No performance pass/fail threshold is defined by this project
 The default public harness checks the selectable 64-bit procedure signatures at
 compile time and runs no timing/statistical invocation. The bounded smoke target
 exercises all 23 maintained generator/width variants at three seeds for 1000
-steps each, checking repeatability and state advancement. Its prime and intrinsic
-fixtures use fixed mathematical facts, not output regenerated from a PRNG.
+steps each, checking repeatability and state advancement. A sieve checks both
+prime helpers through 4095. Fixed cases cover cache growth, strong pseudoprimes
+and products near the 64-bit limit. The library tests also exercise balanced
+prime widths and two timing batches with a counting generator.
 These checks do not prove algorithm correctness, randomness, period or speed.
 
 ```sh
 mkdir -p .work/build
+./tool/dev odin test lib -thread-count:1 -debug \
+  -vet -vet-tabs -vet-using-param -vet-nil-deref -vet-uninitialized \
+  -vet-atomic-access -strict-style -warnings-as-errors -out:.work/build/test-lib
 ./tool/dev odin build script/test-generators -thread-count:1 -debug \
   -vet -vet-tabs -vet-using-param -vet-nil-deref -vet-uninitialized \
   -vet-atomic-access -strict-style -warnings-as-errors \
@@ -47,7 +52,9 @@ mkdir -p .work/build
 ./tool/dev PractRandTest --self_test
 ```
 
-The same maximal compiler flags apply to checking/building the public root.
+The same maximal application flags apply to checking/building the public root.
+The timing harness allocates the output buffer before measurement and reports
+the fastest of 65,536 batches of 65,536 calls, in nanoseconds per call.
 Remove generated executables and debug bundles after their last consumer.
 The dedicated pipe fixture uses an inert bounded reader in place of PractRand,
 checks low-byte payloads at widths 1 through 16 and seed arguments, and exercises
