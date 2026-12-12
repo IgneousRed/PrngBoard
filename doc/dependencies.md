@@ -1,9 +1,9 @@
 # Dependency provenance and compatibility
 
 Nix and the checked-in lock are the setup contract. The public shared owner is
-[`nix-deps` v0.2.1](https://github.com/IgneousRed/nix-deps/tree/0d2b4c7d450a71fed63451317389c0278f60bd01),
-exact revision `0d2b4c7d450a71fed63451317389c0278f60bd01` and source NAR
-`sha256-fasZPqKfgNhnBXn+DjD2SHVIse2at3/GE5WIKLwR5VM=`. The root `nixpkgs`
+[`nix-deps` v0.2.3](https://github.com/IgneousRed/nix-deps/tree/008499df770f25474e93888ac34eb1ce02e77929),
+exact revision `008499df770f25474e93888ac34eb1ce02e77929` and source NAR
+`sha256-uLXhpAkjAlGWVRfhK3jtjQ3aE4pR9Ku2aMsjyx3LTsU=`. The root `nixpkgs`
 input follows `nix-deps/nixpkgs`, revision
 `9de57ddbd4f8f6001f08020a2db0187e2e499888`, NAR
 `sha256-8omOVUM/+vAkYC4l6/ahB3tEN8S4+nAvGnVrnP8Dw+Q=`. No independent catalog,
@@ -68,8 +68,8 @@ procedure-signature assertions, keeping every selector available without a defau
 compiler-flag exception. Historical measurement tables and private experiment
 records are not rewritten as fresh validation.
 
-[native-recipes]: https://github.com/IgneousRed/nix-deps/blob/0d2b4c7d450a71fed63451317389c0278f60bd01/nix/llvm23/README.md
-[shared-dependencies]: https://github.com/IgneousRed/nix-deps/blob/0d2b4c7d450a71fed63451317389c0278f60bd01/doc/dependencies.md
+[native-recipes]: https://github.com/IgneousRed/nix-deps/blob/008499df770f25474e93888ac34eb1ce02e77929/nix/llvm23/README.md
+[shared-dependencies]: https://github.com/IgneousRed/nix-deps/blob/008499df770f25474e93888ac34eb1ce02e77929/doc/dependencies.md
 
 ## Launcher maintenance
 

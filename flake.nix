@@ -1,6 +1,6 @@
 {
   description = "Locked development dependencies for prng-board";
-  inputs.nix-deps.url = "github:IgneousRed/nix-deps/0d2b4c7d450a71fed63451317389c0278f60bd01";
+  inputs.nix-deps.url = "github:IgneousRed/nix-deps/008499df770f25474e93888ac34eb1ce02e77929";
   inputs.nixpkgs.follows = "nix-deps/nixpkgs";
   outputs = { nixpkgs, nix-deps, ... }:
     let
