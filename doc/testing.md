@@ -57,8 +57,10 @@ The timing harness allocates the output buffer before measurement and reports
 the fastest of 65,536 batches of 65,536 calls, in nanoseconds per call.
 Remove generated executables and debug bundles after their last consumer.
 The dedicated pipe fixture uses an inert bounded reader in place of PractRand,
-checks low-byte payloads at widths 1 through 16 and seed arguments, and exercises
-consumer exit and missing-command handling. It ignores SIGPIPE only in its child
+checks low-byte payloads at widths 1 through 16, the default width of a 64-bit
+generator and seed arguments, and exercises consumer exit and missing-command
+handling. Both Odin fixtures and the Python checker require assertions enabled.
+The pipe fixture ignores SIGPIPE only in its child
 writer so stdio error handling can be checked. It runs no statistical campaign:
 
 ```sh

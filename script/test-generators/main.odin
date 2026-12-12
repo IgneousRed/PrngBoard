@@ -11,6 +11,8 @@ import "../../lib"
 import "base:intrinsics"
 import "core:fmt"
 
+#assert(!ODIN_DISABLE_ASSERT, "Generator checks require assertions")
+
 // Bounded repeatability/state smoke checks, not randomness or performance tests.
 smoke :: proc(init: proc(_: $S) -> $R, next: proc(_: ^R) -> $O) {
 	seeds := [3]S{0, 1, ~S(0)}

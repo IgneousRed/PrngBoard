@@ -73,9 +73,9 @@ test_rng :: proc(
 	seed: S,
 	outBytes := size_of(O),
 ) {
-	assert(S == u8 || S == u16 || S == u32 || S == u64 || S == u128)
-	assert(O == u8 || O == u16 || O == u32 || O == u64 || O == u128)
-	assert(outBytes > 0 && outBytes <= size_of(O))
+	ensure(S == u8 || S == u16 || S == u32 || S == u64 || S == u128)
+	ensure(O == u8 || O == u16 || O == u32 || O == u64 || O == u128)
+	ensure(outBytes > 0 && outBytes <= size_of(O))
 	when ODIN_ENDIAN != .Little {
 		fmt.println("WARNING: Your CPU may not be Little-Endian")
 		fmt.println("Your test results may not be the same, open a PR and tell me!")

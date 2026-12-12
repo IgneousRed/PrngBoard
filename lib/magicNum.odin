@@ -21,10 +21,9 @@ ODD_PHI_2 :: 0x3
 // -------------------------------- Public --------------------------------
 
 // Inspired by WYHash balanced prime finder (https://github.com/wangyi-fudan/wyhash)
-// Finds a prime where each byte has equal amount of 0s and 1s.
-// Runs roughly 450 times a second when optimized.
+// Each full byte has four set bits. A partial byte is as evenly split as possible.
 balanced_prime :: proc(bits: u8) -> u64 {
-	assert(bits > 1 && bits <= 64)
+	ensure(bits > 1 && bits <= 64)
 	// The only balanced two-bit prime is even, so the odd search cannot find it.
 	if bits == 2 {return 2}
 
