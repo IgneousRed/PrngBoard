@@ -192,7 +192,7 @@ mkdir -p .work/build
 
 Enable the pre-commit check once per clone with `git config core.hooksPath .githooks`, or run `./tool/dev check-deps` before every commit. It reports available dependency
 updates without changing the lock. Run builds from this directory; the launcher
-keeps its generated environment under ignored `.work/` and works from source
+keeps its environment roots under ignored `.local/nix/` and works from source
 archives as well as Git checkouts. Existing experiment data is not setup input.
 
 Apple Silicon macOS 26 or newer uses the shared LLVM 23.1.6 toolchain and

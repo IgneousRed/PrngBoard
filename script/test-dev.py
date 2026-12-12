@@ -67,6 +67,8 @@ class ConsumerTests(unittest.TestCase):
                          '[ "$1" = --add-root ]\nln -sfn "$5" "$2"\n')
         store.chmod(0o755)
         self.exported = os.environ | {
+            # A fake activation must never signal the host's Nix cleanup worker.
+            'HOME': str(self.directory),
             'PATH': str(tools) + os.pathsep + os.defpath,
             'TEST_NIX_ARGUMENTS': str(self.arguments),
             'TEST_NIX_STORE_ARGUMENTS': str(self.store_arguments),
@@ -78,11 +80,13 @@ class ConsumerTests(unittest.TestCase):
                               capture_output=True, timeout=10)
 
     def test_project_reserved_inputs_are_rejected_directly_and_when_nested(self):
-        for name in ('.private', '.local', '.vendor'):
+        for name in ('.private', '.local', '.work', '.vendor'):
             with self.subTest(name=name, location='root'):
+                (self.project / name).mkdir(exist_ok=True)
                 (self.project / 'nix/source-files').write_text(name + '\n')
                 result = self.launch('unused-command')
                 self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn('invalid source input', result.stderr)
                 self.assertFalse(self.arguments.exists())
             with self.subTest(name=name, location='nested'):
                 nested = self.project / 'code' / name
@@ -92,7 +96,7 @@ class ConsumerTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 2, result.stderr)
                 self.assertFalse(self.arguments.exists())
                 nested.rmdir()
-                self.assertEqual(list((self.project / '.work/nix').glob('stage.*')), [])
+                self.assertEqual(list((self.project / '.local/nix').glob('stage.*')), [])
 
     def test_public_instructions_can_be_staged_as_source(self):
         instruction = self.project / 'AGENTS.md'
@@ -101,7 +105,7 @@ class ConsumerTests(unittest.TestCase):
         result = self.launch('--eval', 'fixture', '--raw')
         self.assertEqual(result.returncode, 90, result.stderr)
         self.assertTrue(self.arguments.exists())
-        self.assertEqual(list((self.project / '.work/nix').glob('stage.*')), [])
+        self.assertEqual(list((self.project / '.local/nix').glob('stage.*')), [])
 
     def test_new_capture_registers_indirect_root_without_replacing_existing_root(self):
         capture = self.directory / 'new capture'

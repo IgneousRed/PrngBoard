@@ -74,8 +74,8 @@ records are not rewritten as fresh validation.
 ## Launcher maintenance
 
 `tool/dev` and `tool/environment-exec.py` are the first-party bootstrap from
-the `nix-project-dev` launcher in `nix-deps` v0.2.0; v0.2.1 leaves these bytes
-unchanged, so no bootstrap sync is needed. The reviewed source revision
+the `nix-project-dev` launcher in `nix-deps` v0.2.2. This bootstrap pin is
+independent of the shared toolchain pin. The reviewed source revision
 and executable SHA-256 hashes are recorded in [`nix-project-dev.lock.json`](../nix-project-dev.lock.json).
 The offline `script/test-dev.py` check detects byte or mode drift against that
 lock without the owner checkout. Activation reads neither the lock nor an
