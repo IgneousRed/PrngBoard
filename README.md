@@ -195,7 +195,7 @@ updates without changing the lock. Run builds from this directory; the launcher
 keeps its environment roots under ignored `.local/nix/` and works from source
 archives as well as Git checkouts. Existing experiment data is not setup input.
 
-Apple Silicon macOS 26 or newer uses the shared LLVM 23.1.6 toolchain and
+Apple Silicon macOS 26 or newer uses the shared LLVM 23.1.7 toolchain and
 Python 3.15.2. Linux retains its locked toolchain and requires separate runtime
 verification.
 

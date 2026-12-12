@@ -1,9 +1,9 @@
 # Dependency provenance and compatibility
 
 Nix and the checked-in lock are the setup contract. The public shared owner is
-[`nix-deps` v0.2.3](https://github.com/IgneousRed/nix-deps/tree/008499df770f25474e93888ac34eb1ce02e77929),
-exact revision `008499df770f25474e93888ac34eb1ce02e77929` and source NAR
-`sha256-uLXhpAkjAlGWVRfhK3jtjQ3aE4pR9Ku2aMsjyx3LTsU=`. The root `nixpkgs`
+[`nix-deps` v0.3.1](https://github.com/IgneousRed/nix-deps/tree/6033280e46530337ea0b4725a3a6ab3d351e15b2),
+exact revision `6033280e46530337ea0b4725a3a6ab3d351e15b2` and source NAR
+`sha256-JImrGncG6sH7Ktvdr5r32whXRngW3H9vr3zeajWsm2k=`. The root `nixpkgs`
 input follows `nix-deps/nixpkgs`, revision
 `9de57ddbd4f8f6001f08020a2db0187e2e499888`, NAR
 `sha256-8omOVUM/+vAkYC4l6/ahB3tEN8S4+nAvGnVrnP8Dw+Q=`. No independent catalog,
@@ -25,12 +25,12 @@ package, runner or lint gate is introduced.
 | Role | Selection and compatibility |
 | --- | --- |
 | Odin | Published monthly release `dev-2026-11a`, exact source `9a6991685ddf663956d9836602eb421e141fc443`; not an unpinned development branch. |
-| Darwin native compiler/linker | LLVM/Clang/LLD 23.1.6 through the existing verified macOS bottle provider. |
+| Darwin native compiler/linker | LLVM/Clang/LLD 23.1.7 through the existing verified macOS bottle provider. |
 | Darwin SDK | SDK 14.4 headers/frameworks and SDK 27.0 C++ text stubs; **not** a full SDK 27 migration. |
 | Python | 3.15.2; Darwin uses the shared native full-LTO recipe and Linux uses the followed catalog. Shared maintenance commands use that platform selection. |
 | Compiler vendor bindings | Raylib 6.2 retains static/dynamic outputs and platform bindings; GLFW is 3.5.1. |
 | Statistical setup tool | PractRand 0.96, RNG_test only, retaining the ARM chrono/x86-intrinsic compatibility patch. Historical comparison results remain historical. |
-| Updated selected libraries | Zstd 1.6.0, Zlib 1.4, Expat 2.11.0, SQLite 3.54.1 and Readline 8.3p6, using the common recipes rather than project-specific overrides. |
+| Updated selected libraries | Zstd 1.6.0, Zlib 1.4, Expat 2.11.0, SQLite 3.55.0 and Readline 8.3p6, using the common recipes rather than project-specific overrides. |
 | Preserved provider exceptions | OpenSSL 3.5.9 LTS, full-feature Cctools 1010.6 command contract and independent build/bootstrap compiler roles. Features/references are not stripped to force version convergence. |
 | Linux | Existing Odin-compatible LLVM 22.1.8 role on aarch64/x86_64, with the followed catalog's Python and Raylib/library recipes. Native Linux execution remains TODO, not certified by Darwin tests. |
 
@@ -53,10 +53,10 @@ separate scoped path/content/exclusion verification rather than this public-only
 checker. The retired local protocol/publication checker copies and their fixtures
 are replaced by the shared owner's maintained implementation and tests.
 
-The native Odin/LLVM/Python selections remain unchanged from the prior shared
-release. Compare derivations and closure identities before realization; cache
-and small environment/maintenance leaf requirements are host-dependent. Existing
-working roots, recovery and scientific records are not cleanup targets.
+On Darwin, the LLVM and SQLite updates change the Odin, Python, PractRand
+and maintenance command builds even where their versions stay the same.
+Version 0.3.1 omits a redundant SQLite test patch already present in 3.55.0.
+Keep the previous environment rooted until the replacement passes its checks.
 
 ## Source compatibility
 
@@ -68,8 +68,8 @@ procedure-signature assertions, keeping every selector available without a defau
 compiler-flag exception. Historical measurement tables and private experiment
 records are not rewritten as fresh validation.
 
-[native-recipes]: https://github.com/IgneousRed/nix-deps/blob/008499df770f25474e93888ac34eb1ce02e77929/nix/llvm23/README.md
-[shared-dependencies]: https://github.com/IgneousRed/nix-deps/blob/008499df770f25474e93888ac34eb1ce02e77929/doc/dependencies.md
+[native-recipes]: https://github.com/IgneousRed/nix-deps/blob/6033280e46530337ea0b4725a3a6ab3d351e15b2/nix/llvm23/README.md
+[shared-dependencies]: https://github.com/IgneousRed/nix-deps/blob/6033280e46530337ea0b4725a3a6ab3d351e15b2/doc/dependencies.md
 
 ## Launcher maintenance
 
